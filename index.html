@@ -52,15 +52,7 @@
         }
 
         #locationContainer input, #locationContainer select,
-        #locationContainer button, #ratingContainer select {
-            box-sizing: border-box;
-            padding: 12px;
-            border: 2px solid black;
-            border-radius: 8px;
-            background: white;
-            font-size: 15px;
-            min-width: 0;
-        }
+        #locationContainer button,
 
         #locationContainer button { cursor: pointer; }
         #locationStatus {
@@ -68,17 +60,6 @@
             margin: -6px auto 12px;
             font-size: 14px;
         }
-
-        #ratingContainer {
-            width: 800px;
-            margin: 0 auto 16px;
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        #ratingContainer label { font-weight: bold; }
 
         #filterToggle {
             width: 100%;
@@ -163,9 +144,7 @@
         @media (max-width: 850px) {
 
             #map, #filterContainer, #locationContainer,
-            #locationStatus, #ratingContainer {
-                width: 95%;
-            }
+            #locationStatus,
 
             #locationContainer {
                 grid-template-columns: 1fr 1fr;
@@ -203,19 +182,6 @@
         Zoek musea rondom een adres of plaats.
     </div>
 
-    <!-- Sterrenfilter -->
-    <div id="ratingContainer">
-        <label for="ratingFilter">Minimale Google-rating:</label>
-        <select id="ratingFilter">
-            <option value="0">Alle ratings</option>
-            <option value="3">3 sterren</option>
-            <option value="3.5">3,5 sterren</option>
-            <option value="4">4 sterren</option>
-            <option value="4.5">4,5 sterren</option>
-        </select>
-        <span id="ratingStatus" aria-live="polite"></span>
-    </div>
-
     <!-- Filters -->
     <div id="filterContainer">
 
@@ -238,23 +204,16 @@
     <!-- Leaflet -->
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
-    <!-- Google Places is used for star ratings. Replace JOUW_API_KEY with
-         an enabled Google Maps JavaScript API key with Places API access. -->
-    <!-- GOOGLE PLACES API -->
-    <script async
-        src="https://maps.googleapis.com/maps/api/js?key=JOUW_API_KEY&libraries=places">
-    </script>
-
     <script>
 
         // MAP
-        const map = L.map('map').setView([52.1326, 5.2913], 7);
+        const map = L.map('map', { preferCanvas: true }).setView([52.1326, 5.2913], 7);
 
         // TILES
         L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: 'Ãƒâ€šÃ‚Â© OpenStreetMap contributors'
+                attribution: 'Â© OpenStreetMap contributors'
             }
         ).addTo(map);
 
@@ -266,11 +225,9 @@
 
         // FILTERS
         let activeTypes = new Set();
-        let activeMinRating = 0;
         let searchCenter = null;
         let searchRadiusKm = 25;
         let searchCircle = null;
-        const ratingCache = new Map();
 
         // KLEUREN
         const museumColors = {
@@ -305,7 +262,7 @@
             other: "BlueViolet"
         };
 
-        // CATEGORIEÃƒÆ’Ã¢â‚¬Â¹N
+        // CATEGORIEÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹N
         const categories = {
 
             art: [
@@ -392,199 +349,89 @@
             ]
         };
 
-        // OVERPASS QUERY
+        // OVERPASS QUERY: bounding box avoids the slower administrative-area lookup.
         const query = `
-[out:json][timeout:60];
-
-area["ISO3166-1"="NL"][admin_level=2]->.searchArea;
-
+[out:json][timeout:25][bbox:50.7,3.2,53.7,7.3];
 (
-  node["tourism"="museum"](area.searchArea);
-  way["tourism"="museum"](area.searchArea);
-  relation["tourism"="museum"](area.searchArea);
+  node["tourism"="museum"];
+  way["tourism"="museum"];
+  relation["tourism"="museum"];
 );
-
-out center;
+out center qt;
 `;
 
-        // GOOGLE RATING OPHALEN
-        function fetchGoogleRating(museum) {
+        // FETCH: try multiple Overpass servers; use the first successful response.
+        async function fetchMuseumData() {
+            const endpoints = [
+                "https://overpass.kumi.systems/api/interpreter",
+                "https://overpass-api.de/api/interpreter",
+                "https://overpass.private.coffee/api/interpreter"
+            ];
 
-            if (ratingCache.has(museum.name)) {
-                return Promise.resolve(ratingCache.get(museum.name));
-            }
+            let lastError;
+            for (const endpoint of endpoints) {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 18000);
 
-            return new Promise((resolve) => {
-
-                if (!window.google || !google.maps || !google.maps.places) {
-
-                    resolve(null);
-                    return;
+                try {
+                    const response = await fetch(endpoint, {
+                        method: "POST",
+                        body: query,
+                        signal: controller.signal
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    lastError = error;
+                    console.warn("Overpass server failed:", endpoint, error);
+                } finally {
+                    clearTimeout(timeout);
                 }
-
-                const service = new google.maps.places.PlacesService(
-                    document.createElement("div")
-                );
-
-                const request = {
-                    query: museum.name,
-                    fields: [
-                        "name",
-                        "rating",
-                        "user_ratings_total"
-                    ]
-                };
-
-                service.findPlaceFromQuery(request, (results, status) => {
-
-                    if (
-                        status === google.maps.places.PlacesServiceStatus.OK &&
-                        results &&
-                        results.length > 0
-                    ) {
-
-                        const place = results[0];
-
-                        const result = {
-                            rating: place.rating,
-                            total: place.user_ratings_total
-                        };
-                        ratingCache.set(museum.name, result);
-                        resolve(result);
-                    }
-
-                    else {
-                        ratingCache.set(museum.name, null);
-                        resolve(null);
-                    }
-                });
-            });
+            }
+            throw lastError || new Error("No Overpass server available.");
         }
 
-        // FETCH
-        fetch(
-            "https://overpass-api.de/api/interpreter",
-            {
-                method: "POST",
-                body: query
-            }
-        )
-
-            .then(res => {
-
-                if (!res.ok) {
-                    throw new Error(
-                        `HTTP ERROR ${res.status}`
-                    );
-                }
-
-                return res.json();
-            })
-
+        fetchMuseumData()
             .then(data => {
-
                 data.elements.forEach(el => {
-
-                    const lat =
-                        el.lat ||
-                        (el.center && el.center.lat);
-
-                    const lon =
-                        el.lon ||
-                        (el.center && el.center.lon);
-
+                    const lat = el.lat ?? el.center?.lat;
+                    const lon = el.lon ?? el.center?.lon;
                     if (lat == null || lon == null) return;
 
                     const tags = el.tags || {};
-
-                    const name =
-                        tags.name || "Museum";
-
+                    const name = tags.name || "Museum";
                     const text = [
-
-                        tags.name,
-                        tags.museum,
-                        tags.subject,
-                        tags.theme,
-                        tags.collection,
-                        tags.description
-
-                    ]
-
-                        .filter(Boolean)
-                        .join(" ")
-                        .toLowerCase();
+                        tags.name, tags.museum, tags.subject,
+                        tags.theme, tags.collection, tags.description
+                    ].filter(Boolean).join(" ").toLowerCase();
 
                     let museumType = "other";
-
-                    for (
-                        const [type, keywords]
-                        of Object.entries(categories)
-                    ) {
-
-                        if (
-
-                            keywords.some(word =>
-                                text.includes(word)
-                            )
-
-                        ) {
-
+                    for (const [type, keywords] of Object.entries(categories)) {
+                        if (keywords.some(word => text.includes(word))) {
                             museumType = type;
                             break;
                         }
                     }
 
-                    if (
-
-                        museumType === "other" &&
-                        tags.museum &&
-                        museumColors[tags.museum]
-
-                    ) {
-
+                    if (museumType === "other" && tags.museum &&
+                        museumColors[tags.museum]) {
                         museumType = tags.museum;
                     }
 
                     museums.push({
-
-                        name,
-                        lat,
-                        lon,
-
-                        type: museumType,
-
-                        color:
-                            museumColors[museumType]
-                            || museumColors.other,
-                        rating: null,
-                        ratingTotal: null
+                        name, lat, lon, type: museumType,
+                        color: museumColors[museumType] || museumColors.other
                     });
-
                 });
 
                 createFilterPanel();
-
                 showMuseums();
-
-                document.getElementById(
-                    "loading"
-                ).style.display = "none";
-
+                document.getElementById("loading").style.display = "none";
             })
-
             .catch(err => {
-
-                console.error(
-                    "OVERPASS ERROR:",
-                    err
-                );
-
-                document.getElementById(
-                    "loading"
-                ).innerText =
-                    "Error loading museums.";
-
+                console.error("OVERPASS ERROR:", err);
+                document.getElementById("loading").innerText =
+                    "Musea laden is niet gelukt. Vernieuw de pagina om opnieuw te proberen.";
             });
 
 
@@ -616,7 +463,7 @@ out center;
             searchRadiusKm = Number(
                 document.getElementById("radiusSelect").value
             );
-            status.textContent = "Locatie zoekenâ€¦";
+            status.textContent = "Locatie zoekenÃ¢â‚¬Â¦";
 
             try {
                 const url =
@@ -721,65 +568,6 @@ out center;
                     "Locatiefilter gewist. Alle gebieden worden getoond.";
                 map.setView([52.1326, 5.2913], 7);
                 showMuseums();
-            });
-
-        // RATINGS OPHALEN ZODRA EEN STERRENFILTER WORDT GEBRUIKT
-        async function loadRatingsForFilter() {
-            const status = document.getElementById("ratingStatus");
-            const candidates = museums.filter(museum => {
-                if (searchCenter && distanceKm(
-                    searchCenter.lat, searchCenter.lon,
-                    museum.lat, museum.lon
-                ) > searchRadiusKm) return false;
-                return !ratingCache.has(museum.name);
-            });
-
-            if (!candidates.length) {
-                showMuseums();
-                return;
-            }
-
-            status.textContent =
-                "Ratings ophalen voor " + candidates.length + " museaâ€¦";
-
-            let nextIndex = 0;
-            const worker = async () => {
-                while (nextIndex < candidates.length) {
-                    const museum = candidates[nextIndex++];
-                    const data = await fetchGoogleRating(museum);
-                    if (data) {
-                        museum.rating = data.rating;
-                        museum.ratingTotal = data.total;
-                    }
-                }
-            };
-
-            // Beperk gelijktijdige verzoeken om de Places API niet te overbelasten.
-            await Promise.all(
-                Array.from(
-                    { length: Math.min(3, candidates.length) },
-                    () => worker()
-                )
-            );
-
-            const found = museums.filter(museum =>
-                museum.rating != null
-            ).length;
-
-            status.textContent =
-                "Ratings geladen voor " + found + " musea.";
-            showMuseums();
-        }
-
-        document.getElementById("ratingFilter")
-            .addEventListener("change", async event => {
-                activeMinRating = Number(event.target.value);
-                if (activeMinRating > 0) {
-                    await loadRatingsForFilter();
-                } else {
-                    document.getElementById("ratingStatus").textContent = "";
-                    showMuseums();
-                }
             });
 
         // FILTER PANEL
@@ -906,11 +694,6 @@ out center;
                     museum.lat, museum.lon
                 ) > searchRadiusKm) return;
 
-                if (activeMinRating > 0 &&
-                    (museum.rating == null || museum.rating < activeMinRating)) {
-                    return;
-                }
-
                 const marker =
                     L.circleMarker(
 
@@ -934,70 +717,13 @@ out center;
                     ).addTo(markersLayer);
 
                 marker.bindPopup(`
-Loading<span class="dots"></span>
-`);
-
-                // CLICK
-                marker.on("click", async () => {
-
-                    marker.setPopupContent(`
-Loading<span class="dots"></span>
-`);
-
-                    const googleData =
-                        museum.rating != null
-                            ? { rating: museum.rating, total: museum.ratingTotal }
-                            : await fetchGoogleRating(museum);
-
-                    if (googleData) {
-                        museum.rating = googleData.rating;
-                        museum.ratingTotal = googleData.total;
-                    }
-
-                    let ratingHTML =
-                        "Geen rating gevonden";
-
-                    if (
-                        googleData &&
-                        googleData.rating
-                    ) {
-
-                        const stars = "ÃƒÂ¢Ã‚Â­Ã‚Â".repeat(
-                            Math.round(
-                                googleData.rating
-                            )
-                        );
-
-                        ratingHTML = `
-${stars}<br>
-<b>${googleData.rating}</b> / 5
-(${googleData.total} reviews)
-`;
-                    }
-
-                    marker.setPopupContent(`
-
-<b>${museum.name}</b><br>
-
-Type:
-${museum.type.replace(/_/g, " ")}
-
-<br><br>
-
-${ratingHTML}
-
-<br><br>
-
-<a
-href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(museum.name)}"
-target="_blank"
->
-Open in Google Maps
-</a>
-
-`);
-
-                });
+                    <b>${museum.name}</b><br>
+                    Type: ${museum.type.replace(/_/g, " ")}<br><br>
+                    <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(museum.name)}"
+                       target="_blank" rel="noopener noreferrer">
+                        Open in Google Maps
+                    </a>
+                `);
 
             });
         }
@@ -1005,5 +731,7 @@ Open in Google Maps
     </script>
 
 </body>
+
+</html>
 
 </html>
