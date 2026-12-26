@@ -39,10 +39,46 @@
             border-radius: 10px;
         }
 
-        #filterContainer {
+        #filterContainer, #locationContainer {
             width: 800px;
-            margin: 0 auto;
+            margin: 0 auto 16px;
         }
+
+        #locationContainer {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) 130px auto auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #locationContainer input, #locationContainer select,
+        #locationContainer button, #ratingContainer select {
+            box-sizing: border-box;
+            padding: 12px;
+            border: 2px solid black;
+            border-radius: 8px;
+            background: white;
+            font-size: 15px;
+            min-width: 0;
+        }
+
+        #locationContainer button { cursor: pointer; }
+        #locationStatus {
+            width: 800px;
+            margin: -6px auto 12px;
+            font-size: 14px;
+        }
+
+        #ratingContainer {
+            width: 800px;
+            margin: 0 auto 16px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        #ratingContainer label { font-weight: bold; }
 
         #filterToggle {
             width: 100%;
@@ -126,9 +162,13 @@
 
         @media (max-width: 850px) {
 
-            #map,
-            #filterContainer {
+            #map, #filterContainer, #locationContainer,
+            #locationStatus, #ratingContainer {
                 width: 95%;
+            }
+
+            #locationContainer {
+                grid-template-columns: 1fr 1fr;
             }
 
             #map {
@@ -144,6 +184,37 @@
         <h1>MuseumMap Netherlands</h1>
         <p>Discover museums across the Netherlands.</p>
     </header>
+
+    <!-- Locatie- en radiuszoeker -->
+    <div id="locationContainer">
+        <input id="locationInput" type="text"
+            placeholder="Vul een plaats, postcode of adres in">
+        <select id="radiusSelect" aria-label="Zoekradius">
+            <option value="5">5 km</option>
+            <option value="10">10 km</option>
+            <option value="25" selected>25 km</option>
+            <option value="50">50 km</option>
+            <option value="100">100 km</option>
+        </select>
+        <button id="locationSearchButton">Zoek locatie</button>
+        <button id="locationClearButton" type="button">Wis</button>
+    </div>
+    <div id="locationStatus" aria-live="polite">
+        Zoek musea rondom een adres of plaats.
+    </div>
+
+    <!-- Sterrenfilter -->
+    <div id="ratingContainer">
+        <label for="ratingFilter">Minimale Google-rating:</label>
+        <select id="ratingFilter">
+            <option value="0">Alle ratings</option>
+            <option value="3">3 sterren</option>
+            <option value="3.5">3,5 sterren</option>
+            <option value="4">4 sterren</option>
+            <option value="4.5">4,5 sterren</option>
+        </select>
+        <span id="ratingStatus" aria-live="polite"></span>
+    </div>
 
     <!-- Filters -->
     <div id="filterContainer">
@@ -167,6 +238,8 @@
     <!-- Leaflet -->
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
+    <!-- Google Places is used for star ratings. Replace JOUW_API_KEY with
+         an enabled Google Maps JavaScript API key with Places API access. -->
     <!-- GOOGLE PLACES API -->
     <script async
         src="https://maps.googleapis.com/maps/api/js?key=JOUW_API_KEY&libraries=places">
@@ -181,7 +254,7 @@
         L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: 'Ã‚Â© OpenStreetMap contributors'
+                attribution: 'Ãƒâ€šÃ‚Â© OpenStreetMap contributors'
             }
         ).addTo(map);
 
@@ -193,6 +266,11 @@
 
         // FILTERS
         let activeTypes = new Set();
+        let activeMinRating = 0;
+        let searchCenter = null;
+        let searchRadiusKm = 25;
+        let searchCircle = null;
+        const ratingCache = new Map();
 
         // KLEUREN
         const museumColors = {
@@ -227,7 +305,7 @@
             other: "BlueViolet"
         };
 
-        // CATEGORIEÃƒâ€¹N
+        // CATEGORIEÃƒÆ’Ã¢â‚¬Â¹N
         const categories = {
 
             art: [
@@ -332,6 +410,10 @@ out center;
         // GOOGLE RATING OPHALEN
         function fetchGoogleRating(museum) {
 
+            if (ratingCache.has(museum.name)) {
+                return Promise.resolve(ratingCache.get(museum.name));
+            }
+
             return new Promise((resolve) => {
 
                 if (!window.google || !google.maps || !google.maps.places) {
@@ -363,13 +445,16 @@ out center;
 
                         const place = results[0];
 
-                        resolve({
+                        const result = {
                             rating: place.rating,
                             total: place.user_ratings_total
-                        });
+                        };
+                        ratingCache.set(museum.name, result);
+                        resolve(result);
                     }
 
                     else {
+                        ratingCache.set(museum.name, null);
                         resolve(null);
                     }
                 });
@@ -408,7 +493,7 @@ out center;
                         el.lon ||
                         (el.center && el.center.lon);
 
-                    if (!lat || !lon) return;
+                    if (lat == null || lon == null) return;
 
                     const tags = el.tags || {};
 
@@ -471,7 +556,9 @@ out center;
 
                         color:
                             museumColors[museumType]
-                            || museumColors.other
+                            || museumColors.other,
+                        rating: null,
+                        ratingTotal: null
                     });
 
                 });
@@ -498,6 +585,201 @@ out center;
                 ).innerText =
                     "Error loading museums.";
 
+            });
+
+
+        // AFSTAND BEREKENEN (Haversine)
+        function distanceKm(lat1, lon1, lat2, lon2) {
+            const toRad = value => value * Math.PI / 180;
+            const earthRadiusKm = 6371;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) ** 2;
+            return 2 * earthRadiusKm *
+                Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        // LOCATIE OPZOEKEN VIA OPENSTREETMAP NOMINATIM
+        async function searchLocation() {
+            const input = document.getElementById("locationInput");
+            const status = document.getElementById("locationStatus");
+            const queryText = input.value.trim();
+
+            if (!queryText) {
+                status.textContent = "Vul eerst een plaats, postcode of adres in.";
+                return;
+            }
+
+            searchRadiusKm = Number(
+                document.getElementById("radiusSelect").value
+            );
+            status.textContent = "Locatie zoekenâ€¦";
+
+            try {
+                const url =
+                    "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+                    encodeURIComponent(queryText);
+
+                const response = await fetch(url, {
+                    headers: { "Accept": "application/json" }
+                });
+
+                if (!response.ok) throw new Error("Locatie kon niet worden opgezocht.");
+                const results = await response.json();
+
+                if (!results.length) {
+                    status.textContent = "Geen locatie gevonden. Controleer je invoer.";
+                    return;
+                }
+
+                const result = results[0];
+                searchCenter = {
+                    lat: Number(result.lat),
+                    lon: Number(result.lon)
+                };
+
+                if (searchCircle) map.removeLayer(searchCircle);
+                searchCircle = L.circle(
+                    [searchCenter.lat, searchCenter.lon],
+                    {
+                        radius: searchRadiusKm * 1000,
+                        color: "#222",
+                        weight: 2,
+                        fillColor: "#3388ff",
+                        fillOpacity: 0.08
+                    }
+                ).addTo(map);
+
+                map.fitBounds(searchCircle.getBounds());
+                showMuseums();
+
+                const count = museums.filter(museum =>
+                    distanceKm(
+                        searchCenter.lat, searchCenter.lon,
+                        museum.lat, museum.lon
+                    ) <= searchRadiusKm
+                ).length;
+
+                status.textContent =
+                    count + " musea gevonden binnen " + searchRadiusKm +
+                    " km van " + result.display_name + ".";
+            } catch (error) {
+                console.error("LOCATIE ERROR:", error);
+                status.textContent =
+                    "Locatie zoeken is niet gelukt. Probeer het opnieuw.";
+            }
+        }
+
+        document.getElementById("locationSearchButton")
+            .addEventListener("click", searchLocation);
+
+        document.getElementById("locationInput")
+            .addEventListener("keydown", event => {
+                if (event.key === "Enter") searchLocation();
+            });
+
+        document.getElementById("radiusSelect")
+            .addEventListener("change", () => {
+                searchRadiusKm = Number(
+                    document.getElementById("radiusSelect").value
+                );
+                if (searchCenter) {
+                    if (searchCircle) map.removeLayer(searchCircle);
+                    searchCircle = L.circle(
+                        [searchCenter.lat, searchCenter.lon],
+                        {
+                            radius: searchRadiusKm * 1000,
+                            color: "#222",
+                            weight: 2,
+                            fillColor: "#3388ff",
+                            fillOpacity: 0.08
+                        }
+                    ).addTo(map);
+                    map.fitBounds(searchCircle.getBounds());
+                    showMuseums();
+                    const count = museums.filter(museum =>
+                        distanceKm(searchCenter.lat, searchCenter.lon,
+                            museum.lat, museum.lon) <= searchRadiusKm
+                    ).length;
+                    document.getElementById("locationStatus").textContent =
+                        count + " musea binnen " + searchRadiusKm + " km.";
+                }
+            });
+
+        document.getElementById("locationClearButton")
+            .addEventListener("click", () => {
+                searchCenter = null;
+                if (searchCircle) {
+                    map.removeLayer(searchCircle);
+                    searchCircle = null;
+                }
+                document.getElementById("locationInput").value = "";
+                document.getElementById("locationStatus").textContent =
+                    "Locatiefilter gewist. Alle gebieden worden getoond.";
+                map.setView([52.1326, 5.2913], 7);
+                showMuseums();
+            });
+
+        // RATINGS OPHALEN ZODRA EEN STERRENFILTER WORDT GEBRUIKT
+        async function loadRatingsForFilter() {
+            const status = document.getElementById("ratingStatus");
+            const candidates = museums.filter(museum => {
+                if (searchCenter && distanceKm(
+                    searchCenter.lat, searchCenter.lon,
+                    museum.lat, museum.lon
+                ) > searchRadiusKm) return false;
+                return !ratingCache.has(museum.name);
+            });
+
+            if (!candidates.length) {
+                showMuseums();
+                return;
+            }
+
+            status.textContent =
+                "Ratings ophalen voor " + candidates.length + " museaâ€¦";
+
+            let nextIndex = 0;
+            const worker = async () => {
+                while (nextIndex < candidates.length) {
+                    const museum = candidates[nextIndex++];
+                    const data = await fetchGoogleRating(museum);
+                    if (data) {
+                        museum.rating = data.rating;
+                        museum.ratingTotal = data.total;
+                    }
+                }
+            };
+
+            // Beperk gelijktijdige verzoeken om de Places API niet te overbelasten.
+            await Promise.all(
+                Array.from(
+                    { length: Math.min(3, candidates.length) },
+                    () => worker()
+                )
+            );
+
+            const found = museums.filter(museum =>
+                museum.rating != null
+            ).length;
+
+            status.textContent =
+                "Ratings geladen voor " + found + " musea.";
+            showMuseums();
+        }
+
+        document.getElementById("ratingFilter")
+            .addEventListener("change", async event => {
+                activeMinRating = Number(event.target.value);
+                if (activeMinRating > 0) {
+                    await loadRatingsForFilter();
+                } else {
+                    document.getElementById("ratingStatus").textContent = "";
+                    showMuseums();
+                }
             });
 
         // FILTER PANEL
@@ -617,11 +899,17 @@ out center;
 
             museums.forEach(museum => {
 
-                if (
-                    !activeTypes.has(
-                        museum.type
-                    )
-                ) return;
+                if (!activeTypes.has(museum.type)) return;
+
+                if (searchCenter && distanceKm(
+                    searchCenter.lat, searchCenter.lon,
+                    museum.lat, museum.lon
+                ) > searchRadiusKm) return;
+
+                if (activeMinRating > 0 &&
+                    (museum.rating == null || museum.rating < activeMinRating)) {
+                    return;
+                }
 
                 const marker =
                     L.circleMarker(
@@ -657,7 +945,14 @@ Loading<span class="dots"></span>
 `);
 
                     const googleData =
-                        await fetchGoogleRating(museum);
+                        museum.rating != null
+                            ? { rating: museum.rating, total: museum.ratingTotal }
+                            : await fetchGoogleRating(museum);
+
+                    if (googleData) {
+                        museum.rating = googleData.rating;
+                        museum.ratingTotal = googleData.total;
+                    }
 
                     let ratingHTML =
                         "Geen rating gevonden";
@@ -667,7 +962,7 @@ Loading<span class="dots"></span>
                         googleData.rating
                     ) {
 
-                        const stars = "Ã¢Â­Â".repeat(
+                        const stars = "ÃƒÂ¢Ã‚Â­Ã‚Â".repeat(
                             Math.round(
                                 googleData.rating
                             )
