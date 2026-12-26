@@ -4,202 +4,298 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MuseumMap Netherlands</title>
+    <title>MuseumMap Netherlands | Ontdek musea bij jou in de buurt</title>
+    <meta name="description" content="Ontdek musea in Nederland. Zoek op plaats of adres, kies je straal en filter op museumtype.">
 
     <!-- Leaflet -->
     <link rel="stylesheet"
         href="https://unpkg.com/leaflet/dist/leaflet.css" />
 
+
     <style>
-        body {
-            background: yellow;
-            margin: 0;
-            font-family: Arial, sans-serif;
+        :root {
+            --ink: #18312f;
+            --muted: #647573;
+            --paper: #f5f7f2;
+            --surface: #ffffff;
+            --line: #e2e9e3;
+            --green: #176b5b;
+            --green-dark: #105447;
+            --mint: #e6f2ec;
+            --gold: #e9b65b;
+            --shadow: 0 16px 42px rgba(24,49,47,.09);
         }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            color: var(--ink);
+            background: var(--paper);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        button, input, select { font: inherit; }
+        .page-shell { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
 
         header {
-            text-align: center;
-            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            padding: 48px 20px 82px;
+            color: white;
+            background: linear-gradient(120deg, #123f39 0%, #176b5b 58%, #2d8470 100%);
         }
-
+        header::after {
+            content: "";
+            position: absolute;
+            width: 420px; height: 420px;
+            right: -100px; top: -230px;
+            border: 1px solid rgba(255,255,255,.16);
+            border-radius: 50%;
+            box-shadow: 0 0 0 42px rgba(255,255,255,.035), 0 0 0 90px rgba(255,255,255,.025);
+        }
+        .brandline {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 13px; font-weight: 750; letter-spacing: .12em;
+            text-transform: uppercase; opacity: .9;
+        }
+        .brand-mark {
+            display: grid; place-items: center; width: 34px; height: 34px;
+            border-radius: 11px; background: rgba(255,255,255,.15); font-size: 18px;
+        }
         header h1 {
-            margin-bottom: 10px;
-            font-size: 36px;
+            max-width: 760px; margin: 22px 0 12px;
+            font-size: clamp(36px, 5vw, 58px); line-height: 1.04;
+            letter-spacing: -.045em;
         }
-
         header p {
-            font-size: 18px;
+            max-width: 620px; margin: 0; color: rgba(255,255,255,.82);
+            font-size: clamp(16px, 2vw, 19px); line-height: 1.6;
+        }
+        .hero-note {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 24px; padding: 9px 13px;
+            border: 1px solid rgba(255,255,255,.22);
+            border-radius: 999px; background: rgba(255,255,255,.09);
+            font-size: 13px; color: rgba(255,255,255,.92);
         }
 
-        #map {
-            width: 800px;
-            height: 500px;
-            margin: 40px auto;
-            border: 2px solid black;
-            border-radius: 10px;
+        main { position: relative; margin-top: -42px; padding-bottom: 48px; }
+        .search-card {
+            padding: 24px; background: var(--surface);
+            border: 1px solid rgba(226,233,227,.9);
+            border-radius: 20px; box-shadow: var(--shadow);
         }
-
-        #filterContainer, #locationContainer {
-            width: 800px;
-            margin: 0 auto 16px;
+        .section-kicker {
+            margin: 0 0 7px; color: var(--green);
+            font-size: 11px; font-weight: 800; letter-spacing: .13em;
+            text-transform: uppercase;
         }
-
+        .search-card h2, .map-heading h2 {
+            margin: 0; font-size: 22px; letter-spacing: -.025em;
+        }
+        .helper-text { margin: 7px 0 18px; color: var(--muted); font-size: 14px; }
         #locationContainer {
             display: grid;
-            grid-template-columns: minmax(180px, 1fr) 130px auto auto;
-            gap: 10px;
-            align-items: center;
+            grid-template-columns: minmax(220px, 1fr) 150px auto auto;
+            gap: 10px; align-items: center; width: 100%; margin: 0;
         }
-
-        #locationContainer input, #locationContainer select,
-        #locationContainer button,
-
-        #locationContainer button { cursor: pointer; }
+        .field-wrap { position: relative; }
+        .field-wrap .field-icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: #71817c; pointer-events: none; font-size: 17px;
+        }
+        #locationInput, #radiusSelect {
+            width: 100%; min-height: 48px; padding: 0 14px;
+            color: var(--ink); background: #fbfcfa;
+            border: 1px solid var(--line); border-radius: 11px; outline: none;
+        }
+        #locationInput { padding-left: 42px; }
+        #locationInput:focus, #radiusSelect:focus {
+            border-color: var(--green); box-shadow: 0 0 0 3px rgba(23,107,91,.12);
+        }
+        .field-label {
+            display: block; margin: 0 0 6px 2px;
+            color: var(--muted); font-size: 12px; font-weight: 700;
+        }
+        .radius-field { min-width: 0; }
+        #locationContainer button {
+            min-height: 48px; padding: 0 18px; border-radius: 11px;
+            border: 1px solid transparent; cursor: pointer; font-weight: 750;
+            transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+        }
+        #locationSearchButton {
+            color: white; background: var(--green);
+            box-shadow: 0 5px 14px rgba(23,107,91,.18);
+        }
+        #locationSearchButton:hover { background: var(--green-dark); transform: translateY(-1px); }
+        #locationClearButton {
+            color: var(--ink); background: #f1f5f1;
+            border-color: var(--line) !important;
+        }
+        #locationClearButton:hover { background: #e8efea; }
         #locationStatus {
-            width: 800px;
-            margin: -6px auto 12px;
-            font-size: 14px;
+            width: auto; min-height: 20px; margin: 13px 2px 0;
+            color: var(--muted); font-size: 13px;
         }
 
+        .toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 16px; margin: 24px 2px 12px;
+        }
+        .toolbar-copy h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+        .toolbar-copy p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
         #filterToggle {
-            width: 100%;
-            padding: 14px;
-            font-size: 18px;
-            border: 2px solid black;
-            border-radius: 10px;
-            background: white;
-            cursor: pointer;
-            text-align: left;
+            display: inline-flex; align-items: center; gap: 9px;
+            padding: 11px 15px; color: var(--ink); background: white;
+            border: 1px solid var(--line); border-radius: 11px;
+            font-weight: 700; cursor: pointer;
         }
-
+        #filterToggle:hover { border-color: #b7c9bd; background: #fbfdfb; }
         #filterPanel {
-            display: none;
-            background: white;
-            border: 2px solid black;
-            border-top: none;
-            padding: 15px;
-            border-radius: 0 0 10px 10px;
+            display: none; margin-bottom: 14px; padding: 17px;
+            background: white; border: 1px solid var(--line);
+            border-radius: 14px; box-shadow: 0 8px 22px rgba(24,49,47,.04);
+            columns: 3; column-gap: 22px;
         }
-
         .filterItem {
-            margin-bottom: 10px;
+            display: flex; align-items: center; break-inside: avoid;
+            margin: 0 0 12px; color: #344a46; font-size: 14px;
         }
-
-        .filterItem label {
-            margin-left: 8px;
-        }
-
+        .filterItem input { width: 16px; height: 16px; accent-color: var(--green); }
+        .filterItem label { margin-left: 8px; cursor: pointer; text-transform: capitalize; }
         .keywordColor {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border-radius: 3px;
-            margin-left: 8px;
-            margin-right: 6px;
-            border: 1px solid black;
-            vertical-align: middle;
+            display: inline-block; flex: 0 0 10px; width: 10px; height: 10px;
+            border-radius: 50%; margin: 0 0 0 8px; border: 0;
         }
 
+        .map-card {
+            overflow: hidden; background: white; border: 1px solid var(--line);
+            border-radius: 18px; box-shadow: var(--shadow);
+        }
+        .map-heading {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; padding: 18px 20px;
+        }
+        .map-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+        .map-key {
+            display: inline-flex; align-items: center; gap: 7px;
+            color: var(--muted); font-size: 12px; white-space: nowrap;
+        }
+        .map-key-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+        #map {
+            width: 100%; height: min(66vh, 650px); min-height: 430px;
+            margin: 0; border: 0; border-top: 1px solid var(--line);
+            background: #e9efea;
+        }
         #loading {
-            position: fixed;
-            top: 45%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: black;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 8px;
-            z-index: 9999;
-            font-size: 18px;
+            position: fixed; z-index: 9999; left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            padding: 14px 19px; color: white; background: #173d37;
+            border-radius: 12px; box-shadow: 0 12px 35px rgba(0,0,0,.2);
+            font-size: 14px; font-weight: 650;
         }
-
-        .dots::after {
-            content: "";
-            animation: dots 1.5s steps(4, end) infinite;
-        }
-
+        .dots::after { content: ""; animation: dots 1.5s steps(4,end) infinite; }
         @keyframes dots {
-
-            0% {
-                content: "";
-            }
-
-            25% {
-                content: ".";
-            }
-
-            50% {
-                content: "..";
-            }
-
-            75% {
-                content: "...";
-            }
-
-            100% {
-                content: "";
-            }
+            0% { content: ""; } 25% { content: "."; }
+            50% { content: ".."; } 75% { content: "..."; } 100% { content: ""; }
         }
+        .leaflet-popup-content-wrapper { border-radius: 12px; }
+        .leaflet-popup-content { line-height: 1.55; }
+        .leaflet-popup-content a { color: var(--green); font-weight: 700; text-decoration: none; }
+        .leaflet-popup-content a:hover { text-decoration: underline; }
+        footer { padding: 18px 0 30px; color: var(--muted); text-align: center; font-size: 12px; }
 
-        @media (max-width: 850px) {
-
-            #map, #filterContainer, #locationContainer,
-            #locationStatus,
-
-            #locationContainer {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            #map {
-                height: 400px;
-            }
+        @media (max-width: 760px) {
+            header { padding: 34px 20px 72px; }
+            .page-shell { width: min(100% - 28px, 1180px); }
+            .search-card { padding: 19px; border-radius: 16px; }
+            #locationContainer { grid-template-columns: 1fr 1fr; }
+            .field-wrap { grid-column: 1 / -1; }
+            .radius-field { grid-column: 1 / -1; }
+            #locationSearchButton, #locationClearButton { width: 100%; }
+            #filterPanel { columns: 2; }
+            .toolbar { align-items: flex-start; }
+            #map { min-height: 390px; height: 58vh; }
+        }
+        @media (max-width: 430px) {
+            header h1 { font-size: 37px; }
+            #filterPanel { columns: 1; }
+            .toolbar { flex-direction: column; }
+            #filterToggle { width: 100%; justify-content: center; }
+            .map-heading { padding: 15px; }
+            .map-key { display: none; }
+            #map { min-height: 360px; }
         }
     </style>
+
 </head>
 
 <body>
 
     <header>
-        <h1>MuseumMap Netherlands</h1>
-        <p>Discover museums across the Netherlands.</p>
+        <div class="page-shell">
+            <div class="brandline">
+                <span class="brand-mark">âŒ–</span>
+                MuseumMap Netherlands
+            </div>
+            <h1>Ontdek een museum<br>bij jou in de buurt.</h1>
+            <p>Van verborgen parels tot bekende collecties. Vind jouw volgende museumuitje op de kaart.</p>
+            <div class="hero-note">âœ¦ <span>Laat je inspireren en ga op ontdekking</span></div>
+        </div>
     </header>
 
-    <!-- Locatie- en radiuszoeker -->
-    <div id="locationContainer">
-        <input id="locationInput" type="text"
-            placeholder="Vul een plaats, postcode of adres in">
-        <select id="radiusSelect" aria-label="Zoekradius">
-            <option value="5">5 km</option>
-            <option value="10">10 km</option>
-            <option value="25" selected>25 km</option>
-            <option value="50">50 km</option>
-            <option value="100">100 km</option>
-        </select>
-        <button id="locationSearchButton">Zoek locatie</button>
-        <button id="locationClearButton" type="button">Wis</button>
-    </div>
-    <div id="locationStatus" aria-live="polite">
-        Zoek musea rondom een adres of plaats.
-    </div>
+    <main class="page-shell">
+        <section class="search-card" aria-labelledby="searchTitle">
+            <p class="section-kicker">Jouw volgende uitstapje</p>
+            <h2 id="searchTitle">Waar wil je musea ontdekken?</h2>
+            <p class="helper-text">Zoek op plaats, postcode of adres en kies hoe ver je wilt reizen.</p>
 
-    <!-- Filters -->
-    <div id="filterContainer">
+            <div id="locationContainer">
+                <div class="field-wrap">
+                    <span class="field-icon">âŒ•</span>
+                    <input id="locationInput" type="text"
+                        placeholder="Bijv. Utrecht, 3511 AA of straatnaam"
+                        aria-label="Plaats, postcode of adres">
+                </div>
+                <div class="radius-field">
+                    <label class="field-label" for="radiusSelect">Zoek binnen</label>
+                    <select id="radiusSelect" aria-label="Zoekradius">
+                        <option value="5">5 kilometer</option>
+                        <option value="10">10 kilometer</option>
+                        <option value="25" selected>25 kilometer</option>
+                        <option value="50">50 kilometer</option>
+                        <option value="100">100 kilometer</option>
+                    </select>
+                </div>
+                <button id="locationSearchButton" type="button">Zoek musea <span aria-hidden="true">â†’</span></button>
+                <button id="locationClearButton" type="button">Wis zoekopdracht</button>
+            </div>
+            <div id="locationStatus" aria-live="polite">Tip: zoek bijvoorbeeld op je woonplaats om musea in de omgeving te vinden.</div>
+        </section>
 
-        <button id="filterToggle">
-            Museum types
-        </button>
+        <div class="toolbar">
+            <div class="toolbar-copy">
+                <h2>Verken de kaart</h2>
+                <p>Kies een categorie om de musea te ontdekken die bij je passen.</p>
+            </div>
+            <button id="filterToggle" type="button" aria-expanded="false">
+                <span aria-hidden="true">â˜·</span> Filter op museumtype <span aria-hidden="true">âŒ„</span>
+            </button>
+        </div>
+        <div id="filterPanel" aria-label="MuseumcategorieÃ«n"></div>
 
-        <div id="filterPanel"></div>
+        <section class="map-card" aria-label="Kaart met musea in Nederland">
+            <div class="map-heading">
+                <div>
+                    <h2>Musea in Nederland</h2>
+                    <p>Druk op een marker voor meer informatie.</p>
+                </div>
+                <div class="map-key"><span class="map-key-dot"></span> Museumlocaties</div>
+            </div>
+            <div id="map"></div>
+        </section>
+    </main>
 
-    </div>
-
-    <!-- Loading -->
-    <div id="loading">
-        Loading museums<span class="dots"></span>
-    </div>
-
-    <!-- Kaart -->
-    <div id="map"></div>
+    <div id="loading" role="status">Musea verzamelen<span class="dots"></span></div>
 
     <!-- Leaflet -->
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -213,7 +309,7 @@
         L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: 'Â© OpenStreetMap contributors'
+                attribution: 'Ã‚Â© OpenStreetMap contributors'
             }
         ).addTo(map);
 
@@ -262,7 +358,7 @@
             other: "BlueViolet"
         };
 
-        // CATEGORIEÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹N
+        // CATEGORIEÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¹N
         const categories = {
 
             art: [
@@ -463,7 +559,7 @@ out center qt;
             searchRadiusKm = Number(
                 document.getElementById("radiusSelect").value
             );
-            status.textContent = "Locatie zoekenÃ¢â‚¬Â¦";
+            status.textContent = "Locatie zoekenÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦";
 
             try {
                 const url =
@@ -662,20 +758,16 @@ out center qt;
                     === "block"
                 ) {
 
-                    filterPanel.style.display =
-                        "none";
-
-                    filterToggle.innerHTML =
-                        "Museum types";
+                    filterPanel.style.display = "none";
+                    filterToggle.setAttribute("aria-expanded", "false");
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Filter op museumtype <span aria-hidden=\"true\">âŒ„</span>";
                 }
 
                 else {
 
-                    filterPanel.style.display =
-                        "block";
-
-                    filterToggle.innerHTML =
-                        "Museum types";
+                    filterPanel.style.display = "block";
+                    filterToggle.setAttribute("aria-expanded", "true");
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Verberg filters <span aria-hidden=\"true\">âŒƒ</span>";
                 }
             }
         );
@@ -730,7 +822,12 @@ out center qt;
 
     </script>
 
+    <footer class="page-shell">
+        MuseumMap Netherlands Â· Kaartgegevens Â© OpenStreetMap-bijdragers
+    </footer>
 </body>
+
+</html>
 
 </html>
 
