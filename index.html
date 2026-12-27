@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MuseumMap Netherlands | Ontdek musea bij jou in de buurt</title>
-    <meta name="description" content="Ontdek musea in Nederland. Zoek op plaats of adres, kies je straal en filter op museumtype.">
+    <title>MuseumMap Netherlands | Discover museums near you</title>
+    <meta name="description" content="Discover museums across the Netherlands. Search by location, choose your radius and filter by museum type.">
 
     <!-- Leaflet -->
     <link rel="stylesheet"
@@ -95,7 +95,7 @@
         .helper-text { margin: 7px 0 18px; color: var(--muted); font-size: 14px; }
         #locationContainer {
             display: grid;
-            grid-template-columns: minmax(220px, 1fr) 150px auto auto;
+            grid-template-columns: minmax(220px, 1fr) 150px auto auto auto;
             gap: 10px; align-items: center; width: 100%; margin: 0;
         }
         .field-wrap { position: relative; }
@@ -127,6 +127,11 @@
             box-shadow: 0 5px 14px rgba(23,107,91,.18);
         }
         #locationSearchButton:hover { background: var(--green-dark); transform: translateY(-1px); }
+        #gpsButton {
+            color: var(--green); background: var(--mint);
+            border-color: #cfe2d7 !important;
+        }
+        #gpsButton:hover { background: #d8ebdf; }
         #locationClearButton {
             color: var(--ink); background: #f1f5f1;
             border-color: var(--line) !important;
@@ -211,7 +216,7 @@
             #locationContainer { grid-template-columns: 1fr 1fr; }
             .field-wrap { grid-column: 1 / -1; }
             .radius-field { grid-column: 1 / -1; }
-            #locationSearchButton, #locationClearButton { width: 100%; }
+            #locationSearchButton, #gpsButton, #locationClearButton { width: 100%; }
             #filterPanel { columns: 2; }
             .toolbar { align-items: flex-start; }
             #map { min-height: 390px; height: 58vh; }
@@ -237,65 +242,66 @@
                 <span class="brand-mark">âŒ–</span>
                 MuseumMap Netherlands
             </div>
-            <h1>Ontdek een museum<br>bij jou in de buurt.</h1>
-            <p>Van verborgen parels tot bekende collecties. Vind jouw volgende museumuitje op de kaart.</p>
-            <div class="hero-note"><span>Laat je inspireren en ga op ontdekking!</span></div>
+            <h1>Discover a museum<br>near you.</h1>
+            <p>From hidden gems to world-famous collections. Find your next museum visit on the map.</p>
+            <div class="hero-note">âœ¦ <span>Get inspired and start exploring</span></div>
         </div>
     </header>
 
     <main class="page-shell">
         <section class="search-card" aria-labelledby="searchTitle">
-            <p class="section-kicker">Jouw volgende uitstapje</p>
-            <h2 id="searchTitle">Waar wil je musea ontdekken?</h2>
-            <p class="helper-text">Zoek op plaats, postcode of adres en kies hoe ver je wilt reizen.</p>
+            <p class="section-kicker">Your next day out</p>
+            <h2 id="searchTitle">Where would you like to explore?</h2>
+            <p class="helper-text">Search by city, postal code or address, then choose how far you want to travel.</p>
 
             <div id="locationContainer">
                 <div class="field-wrap">
-                    <span class="field-icon"></span>
+                    <span class="field-icon">âŒ•</span>
                     <input id="locationInput" type="text"
-                        placeholder="Bijv. Utrecht, 3511 AA of straatnaam"
-                        aria-label="Plaats, postcode of adres">
+                        placeholder="e.g. Utrecht, 3511 AA or a street address"
+                        aria-label="City, postal code or address">
                 </div>
                 <div class="radius-field">
-                    <label class="field-label" for="radiusSelect">Zoek binnen</label>
+                    <label class="field-label" for="radiusSelect">Search radius</label>
                     <select id="radiusSelect" aria-label="Zoekradius">
-                        <option value="5">5 kilometer</option>
-                        <option value="10">10 kilometer</option>
-                        <option value="25" selected>25 kilometer</option>
-                        <option value="50">50 kilometer</option>
-                        <option value="100">100 kilometer</option>
+                        <option value="5">5 km</option>
+                        <option value="10">10 km</option>
+                        <option value="25" selected>25 km</option>
+                        <option value="50">50 km</option>
+                        <option value="100">100 km</option>
                     </select>
                 </div>
-                <button id="locationSearchButton" type="button">Zoek musea <span aria-hidden="true"></span></button>
-                <button id="locationClearButton" type="button">Wis zoekopdracht</button>
+                <button id="locationSearchButton" type="button">Find museums <span aria-hidden="true">â†’</span></button>
+                <button id="gpsButton" type="button" title="Use your device's GPS location">â—Ž Use my location</button>
+                <button id="locationClearButton" type="button">Clear search</button>
             </div>
-            <div id="locationStatus" aria-live="polite">Tip: zoek bijvoorbeeld op je woonplaats om musea in de omgeving te vinden.</div>
+            <div id="locationStatus" aria-live="polite">Tip: enter your town or city to find museums nearby.</div>
         </section>
 
         <div class="toolbar">
             <div class="toolbar-copy">
-                <h2>Verken de kaart</h2>
-                <p>Kies een categorie om de musea te ontdekken die bij je passen.</p>
+                <h2>Explore the map</h2>
+                <p>Choose a category to discover museums that match your interests.</p>
             </div>
             <button id="filterToggle" type="button" aria-expanded="false">
-                <span aria-hidden="true">â˜·</span> Filter op museumtype <span aria-hidden="true">âŒ„</span>
+                <span aria-hidden="true">â˜·</span> Filter by museum type <span aria-hidden="true">âŒ„</span>
             </button>
         </div>
-        <div id="filterPanel" aria-label="MuseumcategorieÃ«n"></div>
+        <div id="filterPanel" aria-label="Museum categories"></div>
 
-        <section class="map-card" aria-label="Kaart met musea in Nederland">
+        <section class="map-card" aria-label="Map of museums in the Netherlands">
             <div class="map-heading">
                 <div>
-                    <h2>Musea in Nederland</h2>
-                    <p>Druk op een marker voor meer informatie.</p>
+                    <h2>Museums in the Netherlands</h2>
+                    <p>Select a marker to see more information.</p>
                 </div>
-                <div class="map-key"><span class="map-key-dot"></span> Museumlocaties</div>
+                <div class="map-key"><span class="map-key-dot"></span> Museum locations</div>
             </div>
             <div id="map"></div>
         </section>
     </main>
 
-    <div id="loading" role="status">Musea verzamelen<span class="dots"></span></div>
+    <div id="loading" role="status">Loading museums<span class="dots"></span></div>
 
     <!-- Leaflet -->
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -309,7 +315,7 @@
         L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: 'Ã‚Â© OpenStreetMap contributors'
+                attribution: 'Â© OpenStreetMap contributors'
             }
         ).addTo(map);
 
@@ -527,7 +533,7 @@ out center qt;
             .catch(err => {
                 console.error("OVERPASS ERROR:", err);
                 document.getElementById("loading").innerText =
-                    "Musea laden is niet gelukt. Vernieuw de pagina om opnieuw te proberen.";
+                    "We could not load the museums. Please refresh the page to try again.";
             });
 
 
@@ -545,21 +551,94 @@ out center qt;
                 Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
+
+        // USE DEVICE GPS LOCATION
+        function applySearchCenter(lat, lon, description) {
+            searchCenter = { lat, lon };
+            searchRadiusKm = Number(document.getElementById("radiusSelect").value);
+
+            if (searchCircle) map.removeLayer(searchCircle);
+            searchCircle = L.circle([lat, lon], {
+                radius: searchRadiusKm * 1000,
+                color: "#176b5b",
+                weight: 2,
+                fillColor: "#2d8470",
+                fillOpacity: 0.10
+            }).addTo(map);
+
+            map.fitBounds(searchCircle.getBounds());
+            showMuseums();
+
+            const count = museums.filter(museum =>
+                distanceKm(lat, lon, museum.lat, museum.lon) <= searchRadiusKm
+            ).length;
+
+            document.getElementById("locationStatus").textContent =
+                count + " museums found within " + searchRadiusKm + " km of " + description + ".";
+        }
+
+        document.getElementById("gpsButton").addEventListener("click", () => {
+            const status = document.getElementById("locationStatus");
+            const button = document.getElementById("gpsButton");
+
+            if (!("geolocation" in navigator)) {
+                status.textContent = "GPS location is not supported by this browser. Please enter an address instead.";
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Finding your locationâ€¦";
+            status.textContent = "Requesting permission to access your locationâ€¦";
+
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const { latitude, longitude } = position.coords;
+                    document.getElementById("locationInput").value = "My current location";
+                    applySearchCenter(latitude, longitude, "your current location");
+                    status.textContent += " Your location is only used to find nearby museums.";
+                    button.disabled = false;
+                    button.innerHTML = "â—Ž Use my location";
+                },
+                error => {
+                    let message = "We couldn't access your location. ";
+                    if (error.code === error.PERMISSION_DENIED) {
+                        message += "Please allow location access in your browser settings, or enter an address manually.";
+                    } else if (error.code === error.POSITION_UNAVAILABLE) {
+                        message += "Your device could not determine your position. Try again or enter an address.";
+                    } else if (error.code === error.TIMEOUT) {
+                        message += "The location request timed out. Please try again.";
+                    } else {
+                        message += "Please enter an address manually.";
+                    }
+                    status.textContent = message;
+                    button.disabled = false;
+                    button.innerHTML = "â—Ž Use my location";
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+            );
+        });
+
         // LOCATIE OPZOEKEN VIA OPENSTREETMAP NOMINATIM
         async function searchLocation() {
             const input = document.getElementById("locationInput");
             const status = document.getElementById("locationStatus");
             const queryText = input.value.trim();
 
+            if (queryText.toLowerCase() === "my current location") {
+                document.getElementById("locationStatus").textContent =
+                    "Your current GPS location is active. Change the radius to update nearby results.";
+                return;
+            }
+
             if (!queryText) {
-                status.textContent = "Vul eerst een plaats, postcode of adres in.";
+                status.textContent = "Please enter a city, postal code or address first.";
                 return;
             }
 
             searchRadiusKm = Number(
                 document.getElementById("radiusSelect").value
             );
-            status.textContent = "Locatie zoekenÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦";
+            status.textContent = "Searching for locationâ€¦";
 
             try {
                 const url =
@@ -570,49 +649,24 @@ out center qt;
                     headers: { "Accept": "application/json" }
                 });
 
-                if (!response.ok) throw new Error("Locatie kon niet worden opgezocht.");
+                if (!response.ok) throw new Error("The location could not be found.");
                 const results = await response.json();
 
                 if (!results.length) {
-                    status.textContent = "Geen locatie gevonden. Controleer je invoer.";
+                    status.textContent = "No location found. Please check your search and try again.";
                     return;
                 }
 
                 const result = results[0];
-                searchCenter = {
-                    lat: Number(result.lat),
-                    lon: Number(result.lon)
-                };
-
-                if (searchCircle) map.removeLayer(searchCircle);
-                searchCircle = L.circle(
-                    [searchCenter.lat, searchCenter.lon],
-                    {
-                        radius: searchRadiusKm * 1000,
-                        color: "#222",
-                        weight: 2,
-                        fillColor: "#3388ff",
-                        fillOpacity: 0.08
-                    }
-                ).addTo(map);
-
-                map.fitBounds(searchCircle.getBounds());
-                showMuseums();
-
-                const count = museums.filter(museum =>
-                    distanceKm(
-                        searchCenter.lat, searchCenter.lon,
-                        museum.lat, museum.lon
-                    ) <= searchRadiusKm
-                ).length;
-
-                status.textContent =
-                    count + " musea gevonden binnen " + searchRadiusKm +
-                    " km van " + result.display_name + ".";
+                applySearchCenter(
+                    Number(result.lat),
+                    Number(result.lon),
+                    result.display_name
+                );
             } catch (error) {
                 console.error("LOCATIE ERROR:", error);
                 status.textContent =
-                    "Locatie zoeken is niet gelukt. Probeer het opnieuw.";
+                    "Location search failed. Please try again.";
             }
         }
 
@@ -648,7 +702,7 @@ out center qt;
                             museum.lat, museum.lon) <= searchRadiusKm
                     ).length;
                     document.getElementById("locationStatus").textContent =
-                        count + " musea binnen " + searchRadiusKm + " km.";
+                        count + " museums found within " + searchRadiusKm + " km.";
                 }
             });
 
@@ -661,7 +715,7 @@ out center qt;
                 }
                 document.getElementById("locationInput").value = "";
                 document.getElementById("locationStatus").textContent =
-                    "Locatiefilter gewist. Alle gebieden worden getoond.";
+                    "Location filter cleared. All areas are now shown.";
                 map.setView([52.1326, 5.2913], 7);
                 showMuseums();
             });
@@ -726,8 +780,18 @@ out center qt;
 
                 label.htmlFor = checkbox.id;
 
-                label.innerText =
-                    type.replace(/_/g, " ");
+                const categoryLabels = {
+                    art: "Art", gallery: "Art galleries", transport: "Transport",
+                    railway: "Railways", aviation: "Aviation", aerospace: "Aerospace",
+                    maritime: "Maritime", science: "Science", technology: "Technology",
+                    nature: "Nature", agriculture: "Agriculture", history: "History",
+                    military: "Military", war: "War history", archaeological: "Archaeology",
+                    open_air: "Open-air museums", local: "Local history", children: "Children",
+                    ethnography: "Ethnography", person: "Personal collections",
+                    language: "Language", health: "Health", other: "Other"
+                };
+                label.innerText = categoryLabels[type] ||
+                    type.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
 
                 wrapper.appendChild(checkbox);
                 wrapper.appendChild(colorBox);
@@ -760,14 +824,14 @@ out center qt;
 
                     filterPanel.style.display = "none";
                     filterToggle.setAttribute("aria-expanded", "false");
-                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Filter op museumtype <span aria-hidden=\"true\"></span>";
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Filter by museum type <span aria-hidden=\"true\">âŒ„</span>";
                 }
 
                 else {
 
                     filterPanel.style.display = "block";
                     filterToggle.setAttribute("aria-expanded", "true");
-                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Verberg filters <span aria-hidden=\"true\"></span>";
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Hide filters <span aria-hidden=\"true\">âŒƒ</span>";
                 }
             }
         );
@@ -810,7 +874,7 @@ out center qt;
 
                 marker.bindPopup(`
                     <b>${museum.name}</b><br>
-                    Type: ${museum.type.replace(/_/g, " ")}<br><br>
+                    Category: ${museum.type.replace(/_/g, " ")}<br><br>
                     <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(museum.name)}"
                        target="_blank" rel="noopener noreferrer">
                         Open in Google Maps
@@ -823,12 +887,8 @@ out center qt;
     </script>
 
     <footer class="page-shell">
-        MuseumMap Netherlands Â· Kaartgegevens Â© OpenStreetMap-bijdragers
+        MuseumMap Netherlands Â· Map data Â© OpenStreetMap contributors
     </footer>
 </body>
-
-</html>
-
-</html>
 
 </html>
