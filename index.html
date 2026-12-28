@@ -315,7 +315,7 @@
         L.tileLayer(
             'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-                attribution: 'Â© OpenStreetMap contributors'
+                attribution: 'Ã‚Â© OpenStreetMap contributors'
             }
         ).addTo(map);
 
@@ -520,8 +520,35 @@ out center qt;
                         museumType = tags.museum;
                     }
 
+                    const museumDescriptions = {
+                        art: "Explore artistic expression through paintings, sculptures and other creative works. Discover the ideas, styles and stories behind the collection.",
+                        gallery: "Discover a range of artworks and creative perspectives. This museum offers an opportunity to enjoy art and learn more about the artists and their work.",
+                        transport: "Discover how people and goods have travelled through time. Explore the vehicles, inventions and stories that shaped the world of transport.",
+                        railway: "Step into the history of rail travel and discover the trains, technology and people that helped connect communities.",
+                        aviation: "Explore the history of flight, from early aviation to modern aircraft, and discover the people and innovations that changed how we travel.",
+                        aerospace: "Discover the science and technology behind flight and space exploration, including the achievements that pushed the boundaries of human discovery.",
+                        maritime: "Explore the connection between people and the sea through stories of ships, sailing, trade and maritime life.",
+                        science: "Discover scientific ideas and inventions through engaging stories about the natural world and the discoveries that shape our lives.",
+                        technology: "Explore the inventions, machines and innovations that have changed the way people live and work.",
+                        nature: "Discover the diversity of the natural world and learn about wildlife, habitats and the history of our environment.",
+                        agriculture: "Explore the history of farming, food production and rural life, and discover how agriculture has changed over time.",
+                        history: "Travel through the past and discover the people, events and everyday stories that have shaped this place and its community.",
+                        military: "Learn about military history through objects, personal stories and accounts of the people and events connected to armed forces.",
+                        war: "Explore the history and impact of conflict through historical objects, documents and personal stories.",
+                        archaeological: "Discover traces of past civilizations through archaeological finds and learn what objects and remains can reveal about earlier ways of life.",
+                        open_air: "Experience history in an outdoor setting and discover how people lived, worked and built their communities in the past.",
+                        local: "Discover the stories, traditions and heritage of the local area through objects and memories from its community.",
+                        children: "A welcoming place for young visitors and families to explore, play and learn through discovery and hands-on experiences.",
+                        ethnography: "Explore cultures and ways of life through objects, traditions and stories from communities around the world.",
+                        person: "Discover the life, work and legacy of a notable person through objects, stories and personal history.",
+                        language: "Explore the history and diversity of language, communication and the ways people share ideas.",
+                        health: "Discover the history of healthcare, medicine and wellbeing, and learn how medical knowledge and practices have developed.",
+                        other: "Discover the stories and collections preserved at this museum. Explore its exhibits to learn more about the subjects and heritage it brings together."
+                    };
+                    const description = tags.description || tags.museum || museumDescriptions[museumType] || museumDescriptions.other;
+
                     museums.push({
-                        name, lat, lon, type: museumType,
+                        name, lat, lon, type: museumType, description,
                         color: museumColors[museumType] || museumColors.other
                     });
                 });
@@ -824,14 +851,14 @@ out center qt;
 
                     filterPanel.style.display = "none";
                     filterToggle.setAttribute("aria-expanded", "false");
-                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Filter by museum type <span aria-hidden=\"true\">âŒ„</span>";
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">Ã¢ËœÂ·</span> Filter by museum type <span aria-hidden=\"true\">Ã¢Å’â€ž</span>";
                 }
 
                 else {
 
                     filterPanel.style.display = "block";
                     filterToggle.setAttribute("aria-expanded", "true");
-                    filterToggle.innerHTML = "<span aria-hidden=\"true\">â˜·</span> Hide filters <span aria-hidden=\"true\">âŒƒ</span>";
+                    filterToggle.innerHTML = "<span aria-hidden=\"true\">Ã¢ËœÂ·</span> Hide filters <span aria-hidden=\"true\">Ã¢Å’Æ’</span>";
                 }
             }
         );
@@ -875,6 +902,7 @@ out center qt;
                 marker.bindPopup(`
                     <b>${museum.name}</b><br>
                     Category: ${museum.type.replace(/_/g, " ")}<br><br>
+                    ${museum.description}<br><br>
                     <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(museum.name)}"
                        target="_blank" rel="noopener noreferrer">
                         Open in Google Maps
@@ -887,7 +915,7 @@ out center qt;
     </script>
 
     <footer class="page-shell">
-        MuseumMap Netherlands Â· Map data Â© OpenStreetMap contributors
+        MuseumMap Netherlands Ã‚Â· Map data Ã‚Â© OpenStreetMap contributors
     </footer>
 </body>
 
