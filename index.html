@@ -520,35 +520,9 @@ out center qt;
                         museumType = tags.museum;
                     }
 
-                    const museumDescriptions = {
-                        art: "Explore artistic expression through paintings, sculptures and other creative works. Discover the ideas, styles and stories behind the collection.",
-                        gallery: "Discover a range of artworks and creative perspectives. This museum offers an opportunity to enjoy art and learn more about the artists and their work.",
-                        transport: "Discover how people and goods have travelled through time. Explore the vehicles, inventions and stories that shaped the world of transport.",
-                        railway: "Step into the history of rail travel and discover the trains, technology and people that helped connect communities.",
-                        aviation: "Explore the history of flight, from early aviation to modern aircraft, and discover the people and innovations that changed how we travel.",
-                        aerospace: "Discover the science and technology behind flight and space exploration, including the achievements that pushed the boundaries of human discovery.",
-                        maritime: "Explore the connection between people and the sea through stories of ships, sailing, trade and maritime life.",
-                        science: "Discover scientific ideas and inventions through engaging stories about the natural world and the discoveries that shape our lives.",
-                        technology: "Explore the inventions, machines and innovations that have changed the way people live and work.",
-                        nature: "Discover the diversity of the natural world and learn about wildlife, habitats and the history of our environment.",
-                        agriculture: "Explore the history of farming, food production and rural life, and discover how agriculture has changed over time.",
-                        history: "Travel through the past and discover the people, events and everyday stories that have shaped this place and its community.",
-                        military: "Learn about military history through objects, personal stories and accounts of the people and events connected to armed forces.",
-                        war: "Explore the history and impact of conflict through historical objects, documents and personal stories.",
-                        archaeological: "Discover traces of past civilizations through archaeological finds and learn what objects and remains can reveal about earlier ways of life.",
-                        open_air: "Experience history in an outdoor setting and discover how people lived, worked and built their communities in the past.",
-                        local: "Discover the stories, traditions and heritage of the local area through objects and memories from its community.",
-                        children: "A welcoming place for young visitors and families to explore, play and learn through discovery and hands-on experiences.",
-                        ethnography: "Explore cultures and ways of life through objects, traditions and stories from communities around the world.",
-                        person: "Discover the life, work and legacy of a notable person through objects, stories and personal history.",
-                        language: "Explore the history and diversity of language, communication and the ways people share ideas.",
-                        health: "Discover the history of healthcare, medicine and wellbeing, and learn how medical knowledge and practices have developed.",
-                        other: "Discover the stories and collections preserved at this museum. Explore its exhibits to learn more about the subjects and heritage it brings together."
-                    };
-                    const description = tags.description || tags.museum || museumDescriptions[museumType] || museumDescriptions.other;
-
                     museums.push({
-                        name, lat, lon, type: museumType, description,
+                        name, lat, lon, type: museumType,
+                        description: createMuseumDescription(tags, museumType, name),
                         color: museumColors[museumType] || museumColors.other
                     });
                 });
@@ -863,6 +837,47 @@ out center qt;
             }
         );
 
+        // ENGLISH MUSEUM DESCRIPTIONS
+        // Prefer an English description from OpenStreetMap when available.
+        function createMuseumDescription(tags, type, name) {
+            const englishDescription = tags["description:en"] || tags["museum:description:en"];
+            if (englishDescription) return englishDescription;
+
+            const descriptions = {
+                art: `Discover works of art and creative expression at ${name}. Explore the collection, learn about different artists and artistic movements, and enjoy a closer look at visual culture.`,
+                gallery: `Visit ${name} to explore a collection of artworks and exhibitions. Discover the stories, techniques and ideas behind the works on display.`,
+                history: `Step into the past at ${name}. Explore objects, stories and exhibitions that reveal how people lived and how local and national history have shaped the world around us.`,
+                war: `Learn about the impact of conflict and military history at ${name}. Discover historical objects, personal stories and exhibitions that help explain the events and experiences of wartime.`,
+                military: `Explore military history at ${name}, with exhibits that tell stories about armed forces, important events and the people involved.`,
+                science: `Discover the world of science at ${name}. Explore scientific ideas, fascinating discoveries and exhibits that make the world around us easier to understand.`,
+                technology: `Explore technological innovation at ${name}. Discover how inventions, machines and engineering developments have changed the way people live and work.`,
+                railway: `All aboard for a journey through railway history at ${name}. Discover trains, railway objects and the people and technology behind rail transport.`,
+                transport: `Explore the history of transport at ${name}. Discover vehicles, innovations and stories about how people and goods have travelled through the years.`,
+                aviation: `Look to the skies at ${name}. Discover the history of aviation through aircraft, objects and stories about the development of flight.`,
+                aerospace: `Explore aviation and space-related history at ${name}. Discover the technology, achievements and stories that have taken people beyond the ground.`,
+                maritime: `Discover maritime heritage at ${name}. Explore stories and objects connected with ships, seafaring, trade and life on the water.`,
+                nature: `Explore the natural world at ${name}. Discover collections and exhibits about animals, plants, geology and the diversity of life on Earth.`,
+                agriculture: `Discover the history of farming and rural life at ${name}. Explore tools, traditions and developments that have shaped agriculture and the countryside.`,
+                archaeological: `Travel back in time at ${name}. Explore archaeological finds and learn what historical objects and remains can tell us about past societies.`,
+                open_air: `Experience history outdoors at ${name}. Explore historic buildings, traditional settings and demonstrations that bring everyday life in the past closer to visitors.`,
+                children: `A fun and engaging visit awaits at ${name}. Explore playful exhibits and discover new things through activities and experiences for younger visitors and families.`,
+                local: `Discover the stories and heritage of the local area at ${name}. Explore objects, photographs and exhibitions that show how the community has changed over time.`,
+                ethnography: `Explore cultures and everyday life at ${name}. Discover objects, traditions and stories that offer a glimpse into the experiences of communities around the world.`,
+                person: `Discover the life, work and legacy connected with ${name}. Explore personal stories and objects that offer a closer look at an individual and their place in history.`,
+                language: `Explore language, communication and written heritage at ${name}. Discover how people share ideas and preserve stories across generations.`,
+                health: `Discover the history of healthcare and medicine at ${name}. Explore objects and stories about medical knowledge, treatments and the people who care for others.`,
+                other: `Discover ${name} and explore its collection, exhibitions and stories. This museum offers an opportunity to learn more about the subjects and heritage represented in its displays.`
+            };
+            return descriptions[type] || descriptions.other;
+        }
+
+        // Escape museum data before inserting it into popup HTML.
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            })[char]);
+        }
+
         // MARKERS TONEN
         function showMuseums() {
 
@@ -900,9 +915,9 @@ out center qt;
                     ).addTo(markersLayer);
 
                 marker.bindPopup(`
-                    <b>${museum.name}</b><br>
-                    Category: ${museum.type.replace(/_/g, " ")}<br><br>
-                    ${museum.description}<br><br>
+                    <b>${escapeHtml(museum.name)}</b><br>
+                    <span><strong>Category:</strong> ${escapeHtml(museum.type.replace(/_/g, " "))}</span>
+                    <p style="margin:8px 0 12px;">${escapeHtml(museum.description)}</p>
                     <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(museum.name)}"
                        target="_blank" rel="noopener noreferrer">
                         Open in Google Maps
@@ -915,8 +930,11 @@ out center qt;
     </script>
 
     <footer class="page-shell">
-        MuseumMap Netherlands‚ Map data © OpenStreetMap contributors
+        MuseumMap Netherlands Ã‚Â· Map data Ã‚Â© OpenStreetMap contributors
     </footer>
 </body>
+
+</html>
+
 
 </html>
