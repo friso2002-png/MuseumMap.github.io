@@ -364,7 +364,7 @@
             other: "BlueViolet"
         };
 
-        // CATEGORIEÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¹N
+        // CATEGORIE
         const categories = {
 
             art: [
@@ -587,8 +587,8 @@ out center qt;
             }
 
             button.disabled = true;
-            button.textContent = "Finding your locationâ€¦";
-            status.textContent = "Requesting permission to access your locationâ€¦";
+            button.textContent = "Finding your location!";
+            status.textContent = "Requesting permission to access your location!";
 
             navigator.geolocation.getCurrentPosition(
                 position => {
@@ -597,7 +597,7 @@ out center qt;
                     applySearchCenter(latitude, longitude, "your current location");
                     status.textContent += " Your location is only used to find nearby museums.";
                     button.disabled = false;
-                    button.innerHTML = "â—Ž Use my location";
+                    button.innerHTML = "Use my location";
                 },
                 error => {
                     let message = "We couldn't access your location. ";
@@ -612,7 +612,7 @@ out center qt;
                     }
                     status.textContent = message;
                     button.disabled = false;
-                    button.innerHTML = "â—Ž Use my location";
+                    button.innerHTML = "Use my location";
                 },
                 { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
             );
@@ -638,7 +638,7 @@ out center qt;
             searchRadiusKm = Number(
                 document.getElementById("radiusSelect").value
             );
-            status.textContent = "Searching for locationâ€¦";
+            status.textContent = "Searching for location";
 
             try {
                 const url =
